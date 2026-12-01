@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>تقویم سه‌گانه | Triple Calendar PRO</title>
+  <meta name="description" content="اپلیکیشن دقیق و آفلاین تبدیل تاریخ بین تقویم هجری شمسی، میلادی و هجری قمری">
+
+  <!-- PWA & iOS Native Standalone Meta Tags -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f1f5f9" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="تقویم سه‌گانه">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="./icons/icon.svg" alt="لوگوی تقویم سه‌گانه">
+        </div>
+        <div>
+          <div class="brand-title">تقویم سه‌گانه | Triple Calendar</div>
+          <div class="brand-subtitle">
+            <span id="network-dot" class="status-dot"></span>
+            <span id="network-label">آماده استفاده آفلاین</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-install-app" class="btn btn-primary btn-sm hidden" type="button">نصب اپلیکیشن</button>
+        <button id="btn-ios-guide" class="btn btn-primary btn-sm hidden" type="button">نصب روی آیفون</button>
+        <button id="btn-open-picker" class="btn btn-sm" type="button" title="انتخابگر تقویم">انتخاب از تقویم</button>
+        <button id="btn-digits" class="btn btn-sm" type="button" title="تغییر اعداد فارسی و انگلیسی">۱۲۳ / 123</button>
+        <button id="btn-tests" class="btn btn-sm" type="button" title="تست دقت محاسبات">تست دقت</button>
+        <button id="btn-theme" class="btn btn-icon btn-sm" type="button" aria-label="تغییر پوسته" title="تغییر حالت شب و روز">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Install Banner (auto-shown when installable) -->
+    <section id="install-banner" class="install-banner hidden">
+      <div class="install-banner-text">
+        <span>📲</span>
+        <span id="install-banner-msg">این مبدل را مانند یک اپلیکیشن واقعی و کاملاً آفلاین روی دستگاه خود نصب کنید.</span>
+      </div>
+      <div class="install-banner-actions">
+        <button id="btn-banner-install" class="btn btn-primary btn-sm" type="button">نصب مستقیم</button>
+        <button id="btn-banner-dismiss" class="btn btn-sm" type="button">بعداً</button>
+      </div>
+    </section>
+
+    <!-- Today Live Bar -->
+    <section class="glass-card today-bar" aria-label="تاریخ امروز">
+      <div class="today-dates">
+        <span class="today-label">تاریخ امروز:</span>
+        <span id="today-jalali" class="date-pill jalali"></span>
+        <span id="today-gregorian" class="date-pill gregorian"></span>
+        <span id="today-hijri" class="date-pill hijri"></span>
+      </div>
+      <button id="btn-today" class="btn btn-primary btn-sm" type="button">بازگشت به امروز</button>
+    </section>
+
+    <!-- Quick Controls & Calendar Switcher -->
+    <section class="toolbar" aria-label="ابزارهای سریع">
+      <div class="toolbar-group">
+        <div class="calendar-switcher" role="tablist" aria-label="جابه‌جایی سریع بین تقویم‌ها">
+          <button class="switch-tab active" data-target="jalali" type="button">شمسی</button>
+          <button class="switch-tab" data-target="gregorian" type="button">میلادی</button>
+          <button class="switch-tab" data-target="hijri" type="button">قمری</button>
+        </div>
+        <button id="btn-cycle-focus" class="btn btn-sm" type="button" title="جابه‌جایی سریع بین تقویم‌ها">⇄ جابه‌جایی تقویم</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="btn-favorite" class="btn btn-sm" type="button">☆ ذخیره در علاقه‌مندی‌ها</button>
+        <button id="btn-copy-all" class="btn btn-sm" type="button">📋 کپی هر سه تاریخ</button>
+        <button id="btn-share" class="btn btn-sm" type="button">↗ اشتراک‌گذاری</button>
+        <button id="btn-clear" class="btn btn-sm btn-danger" type="button">پاک کردن ورودی</button>
+      </div>
+    </section>
+
+    <!-- Inline Validation Message -->
+    <div id="validation-alert" class="validation-alert hidden" role="alert">
+      <span>⚠️</span>
+      <span id="validation-text"></span>
+    </div>
+
+    <!-- Three Synchronized Calendar Cards -->
+    <section class="cards-grid" aria-label="کارت‌های تبدیل تاریخ">
+      <!-- Jalali Card -->
+      <article id="card-jalali" class="glass-card cal-card jalali active-focus">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <div class="card-badge">ش</div>
+            <div>
+              <h2 class="card-title">تاریخ شمسی</h2>
+              <div class="card-sub">هجری شمسی (Persian / Jalali)</div>
+            </div>
+          </div>
+          <button class="btn btn-sm" data-copy="jalali" type="button">کپی</button>
+        </div>
+
+        <div class="card-live-display">
+          <div id="display-jalali-full" class="live-main"></div>
+          <div class="live-meta">
+            <span id="display-jalali-weekday"></span>
+            <span id="display-jalali-month"></span>
+          </div>
+        </div>
+
+        <div class="inputs-row">
+          <div class="field">
+            <label for="j-day">روز</label>
+            <input id="j-day" type="text" inputmode="numeric" autocomplete="off" aria-label="روز شمسی">
+          </div>
+          <div class="field">
+            <label for="j-month">ماه</label>
+            <select id="j-month" aria-label="ماه شمسی"></select>
+          </div>
+          <div class="field">
+            <label for="j-year">سال</label>
+            <input id="j-year" type="text" inputmode="numeric" autocomplete="off" aria-label="سال شمسی">
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <div class="stepper-group">
+            <button class="btn btn-sm" data-step="-1" type="button">روز قبل</button>
+            <button class="btn btn-sm" data-step="1" type="button">روز بعد</button>
+          </div>
+          <button class="btn btn-sm" data-pick="jalali" type="button">تقویم شمسی</button>
+        </div>
+      </article>
+
+      <!-- Gregorian Card -->
+      <article id="card-gregorian" class="glass-card cal-card gregorian">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <div class="card-badge">م</div>
+            <div>
+              <h2 class="card-title">تاریخ میلادی</h2>
+              <div class="card-sub">Gregorian Calendar</div>
+            </div>
+          </div>
+          <button class="btn btn-sm" data-copy="gregorian" type="button">کپی</button>
+        </div>
+
+        <div class="card-live-display">
+          <div id="display-gregorian-full" class="live-main"></div>
+          <div class="live-meta">
+            <span id="display-gregorian-weekday"></span>
+            <span id="display-gregorian-month"></span>
+          </div>
+        </div>
+
+        <div class="inputs-row">
+          <div class="field">
+            <label for="g-day">روز</label>
+            <input id="g-day" type="text" inputmode="numeric" autocomplete="off" aria-label="روز میلادی">
+          </div>
+          <div class="field">
+            <label for="g-month">ماه</label>
+            <select id="g-month" aria-label="ماه میلادی"></select>
+          </div>
+          <div class="field">
+            <label for="g-year">سال</label>
+            <input id="g-year" type="text" inputmode="numeric" autocomplete="off" aria-label="سال میلادی">
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <div class="stepper-group">
+            <button class="btn btn-sm" data-step="-1" type="button">روز قبل</button>
+            <button class="btn btn-sm" data-step="1" type="button">روز بعد</button>
+          </div>
+          <button class="btn btn-sm" data-pick="gregorian" type="button">تقویم میلادی</button>
+        </div>
+      </article>
+
+      <!-- Hijri Card -->
+      <article id="card-hijri" class="glass-card cal-card hijri">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <div class="card-badge">ق</div>
+            <div>
+              <h2 class="card-title">تاریخ قمری</h2>
+              <div class="card-sub">هجری قمری (Islamic / Hijri)</div>
+            </div>
+          </div>
+          <button class="btn btn-sm" data-copy="hijri" type="button">کپی</button>
+        </div>
+
+        <div class="card-live-display">
+          <div id="display-hijri-full" class="live-main"></div>
+          <div class="live-meta">
+            <span id="display-hijri-weekday"></span>
+            <span id="display-hijri-month"></span>
+          </div>
+        </div>
+
+        <div class="inputs-row">
+          <div class="field">
+            <label for="h-day">روز</label>
+            <input id="h-day" type="text" inputmode="numeric" autocomplete="off" aria-label="روز قمری">
+          </div>
+          <div class="field">
+            <label for="h-month">ماه</label>
+            <select id="h-month" aria-label="ماه قمری"></select>
+          </div>
+          <div class="field">
+            <label for="h-year">سال</label>
+            <input id="h-year" type="text" inputmode="numeric" autocomplete="off" aria-label="سال قمری">
+          </div>
+        </div>
+
+        <div class="hijri-settings">
+          <div class="hijri-controls">
+            <label for="hijri-method" style="font-size:0.78rem;font-weight:700;">روش محاسبه قمری:</label>
+            <select id="hijri-method">
+              <option value="ummalqura">ام‌القری (Umm al-Qura)</option>
+              <option value="tabular">قمری محاسباتی (Tabular)</option>
+              <option value="sighting">رؤیت هلال (تنظیم دستی روز)</option>
+            </select>
+          </div>
+          <div id="sighting-offset-row" class="hijri-controls hidden">
+            <span style="font-size:0.78rem;font-weight:700;">تنظیم اختلاف رؤیت هلال:</span>
+            <div class="stepper-group">
+              <button id="btn-offset-minus" class="btn btn-sm" type="button">۱- روز</button>
+              <strong id="offset-value" style="min-width:44px;text-align:center;font-size:0.84rem;">۰</strong>
+              <button id="btn-offset-plus" class="btn btn-sm" type="button">۱+ روز</button>
+            </div>
+          </div>
+          <p class="hijri-note">
+            توجه: تاریخ قمری ممکن است بسته به کشور، روش محاسبه و رؤیت هلال تا یک روز اختلاف داشته باشد.
+          </p>
+        </div>
+
+        <div class="card-footer">
+          <div class="stepper-group">
+            <button class="btn btn-sm" data-step="-1" type="button">روز قبل</button>
+            <button class="btn btn-sm" data-step="1" type="button">روز بعد</button>
+          </div>
+          <button class="btn btn-sm" data-pick="hijri" type="button">تقویم قمری</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Day Info Card -->
+    <section class="glass-card" aria-label="اطلاعات این روز">
+      <div class="section-header">
+        <h2 class="section-title">اطلاعات این روز</h2>
+        <span id="info-jdn-badge" style="font-size:0.78rem;color:var(--text-muted);font-weight:600;"></span>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-tile">
+          <span class="info-tile-label">نام روز هفته</span>
+          <span id="info-weekday" class="info-tile-value"></span>
+        </div>
+        <div class="info-tile">
+          <span class="info-tile-label">تاریخ کامل شمسی</span>
+          <span id="info-jalali" class="info-tile-value"></span>
+        </div>
+        <div class="info-tile">
+          <span class="info-tile-label">تاریخ کامل میلادی</span>
+          <span id="info-gregorian" class="info-tile-value"></span>
+        </div>
+        <div class="info-tile">
+          <span class="info-tile-label">تاریخ کامل قمری</span>
+          <span id="info-hijri" class="info-tile-value"></span>
+        </div>
+        <div class="info-tile">
+          <span class="info-tile-label">فصل سال شمسی</span>
+          <span id="info-season" class="info-tile-value"></span>
+        </div>
+        <div class="info-tile">
+          <span class="info-tile-label">شماره روز سال / باقی‌مانده</span>
+          <span id="info-day-progress" class="info-tile-value"></span>
+        </div>
+        <div class="info-tile">
+          <span class="info-tile-label">وضعیت کبیسه سال شمسی</span>
+          <span id="info-jalali-leap" class="info-tile-value"></span>
+        </div>
+        <div class="info-tile">
+          <span class="info-tile-label">وضعیت کبیسه سال میلادی</span>
+          <span id="info-gregorian-leap" class="info-tile-value"></span>
+        </div>
+      </div>
+
+      <div class="events-box">
+        <div class="info-tile-label">مناسبت‌ها و تعطیلات ثبت‌شده برای این روز:</div>
+        <div id="info-events" class="events-list"></div>
+      </div>
+    </section>
+
+    <!-- Favorites & History -->
+    <section class="bottom-grid">
+      <div class="glass-card">
+        <div class="section-header">
+          <h2 class="section-title">تاریخ‌های موردعلاقه</h2>
+          <button id="btn-clear-favorites" class="btn btn-sm btn-danger" type="button">حذف همه</button>
+        </div>
+        <div id="favorites-list" class="saved-list"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-header">
+          <h2 class="section-title">تاریخچه تبدیل‌ها</h2>
+          <button id="btn-clear-history" class="btn btn-sm btn-danger" type="button">پاک کردن تاریخچه</button>
+        </div>
+        <div id="history-list" class="saved-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Custom Triple Date Picker Modal -->
+  <div id="picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="picker-title" class="modal-title">انتخاب تاریخ از تقویم</h3>
+        <button id="btn-close-picker" class="btn btn-icon btn-sm" type="button" aria-label="بستن">✕</button>
+      </div>
+
+      <div class="calendar-switcher" style="justify-content:center;">
+        <button class="switch-tab active" data-picker-cal="jalali" type="button">شمسی</button>
+        <button class="switch-tab" data-picker-cal="gregorian" type="button">میلادی</button>
+        <button class="switch-tab" data-picker-cal="hijri" type="button">قمری</button>
+      </div>
+
+      <div class="picker-nav">
+        <button id="picker-prev-month" class="btn btn-sm" type="button">ماه قبل</button>
+        <div id="picker-month-label" class="picker-month-label"></div>
+        <button id="picker-next-month" class="btn btn-sm" type="button">ماه بعد</button>
+      </div>
+
+      <div class="picker-weekdays" id="picker-weekdays"></div>
+      <div class="picker-days" id="picker-days"></div>
+
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <button id="picker-go-today" class="btn btn-primary btn-sm" type="button">رفتن به امروز</button>
+        <button id="picker-done" class="btn btn-sm" type="button">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accuracy Tests Modal -->
+  <div id="tests-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tests-title">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="tests-title" class="modal-title">گزارش تست دقت موتور محاسباتی</h3>
+        <button id="btn-close-tests" class="btn btn-icon btn-sm" type="button" aria-label="بستن">✕</button>
+      </div>
+      <div id="tests-summary" style="font-size:0.9rem;font-weight:700;"></div>
+      <div id="tests-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- iOS Safari Install Guide Modal -->
+  <div id="ios-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="ios-title" class="modal-title">نصب اپلیکیشن روی آیفون (Safari)</h3>
+        <button id="btn-close-ios" class="btn btn-icon btn-sm" type="button" aria-label="بستن">✕</button>
+      </div>
+      <div class="ios-steps">
+        <div class="ios-step"><strong>۱.</strong> مطمئن شوید صفحه را در مرورگر <strong>Safari</strong> باز کرده‌اید.</div>
+        <div class="ios-step"><strong>۲.</strong> دکمه <strong>Share</strong> (مربع با فلش رو به بالا) را در پایین صفحه لمس کنید.</div>
+        <div class="ios-step"><strong>۳.</strong> کمی به پایین بکشید و گزینه <strong>Add to Home Screen</strong> را انتخاب کنید.</div>
+        <div class="ios-step"><strong>۴.</strong> در بالا روی <strong>Add</strong> بزنید تا آیکون «تقویم سه‌گانه» به صفحه اصلی اضافه شود و تمام‌صفحه و آفلاین اجرا گردد.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="./js/calendar-engine.js"></script>
+  <script defer src="./js/events-data.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
